@@ -1,8 +1,5 @@
-CREATE DATABASE IF NOT EXISTS chessrank
-  CHARACTER SET utf8mb4
-  COLLATE utf8mb4_unicode_ci;
-
-USE chessrank;
+-- The MySQL entrypoint selects MYSQL_DATABASE before running this file.
+-- Tables are created once, when the database volume is first initialized.
 
 CREATE TABLE IF NOT EXISTS users (
   id BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,

@@ -35,7 +35,7 @@ services:
       DB_NAME: ${MYSQL_DATABASE:-chessrank}
       DB_USER: ${MYSQL_USER:-chessrank}
       DB_PASSWORD: ${MYSQL_PASSWORD:-change_me_chessrank}
-      TOKEN_TTL_DAYS: "7"
+      TOKEN_TTL_DAYS: "${TOKEN_TTL_DAYS:-7}"
     expose:
       - "8080"
     depends_on:
