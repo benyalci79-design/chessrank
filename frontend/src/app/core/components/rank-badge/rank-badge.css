@@ -1,0 +1,145 @@
+:host {
+  display: inline-flex;
+  flex: 0 0 auto;
+}
+
+.rank-badge {
+  --r1: #bcaaa4;
+  --r2: #6d4c41;
+  --r3: #f8e7d8;
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 56px;
+  height: 62px;
+  background: linear-gradient(145deg, var(--r1), var(--r2) 58%, var(--r1));
+  clip-path: polygon(50% 0, 100% 23%, 100% 77%, 50% 100%, 0 77%, 0 23%);
+  filter: drop-shadow(0 6px 12px rgb(0 0 0 / 0.35));
+}
+
+.rank-badge::after {
+  position: absolute;
+  inset: 3px;
+  background: linear-gradient(160deg, rgb(17 24 39 / 0.97), rgb(8 15 28 / 0.98));
+  clip-path: inherit;
+  content: '';
+}
+
+.badge-inner {
+  position: relative;
+  z-index: 1;
+  display: grid;
+  justify-items: center;
+  gap: 1px;
+  line-height: 1;
+}
+
+.badge-tier {
+  color: var(--r3);
+  font-size: 1.1rem;
+  font-weight: 800;
+  letter-spacing: -0.03em;
+}
+
+.badge-stars {
+  color: var(--r1);
+  font-size: 0.4rem;
+  letter-spacing: 0.04em;
+}
+
+.size-sm {
+  width: 34px;
+  height: 38px;
+}
+
+.size-sm .badge-tier {
+  font-size: 0.72rem;
+}
+
+.size-sm .badge-stars {
+  font-size: 0.26rem;
+}
+
+.size-lg {
+  width: 88px;
+  height: 98px;
+}
+
+.size-lg .badge-tier {
+  font-size: 1.9rem;
+}
+
+.size-lg .badge-stars {
+  font-size: 0.62rem;
+}
+
+.tier-1 {
+  --r1: #b08b6c;
+  --r2: #6d4c41;
+  --r3: #f3d9c2;
+}
+
+.tier-2 {
+  --r1: #b9a7a0;
+  --r2: #7c6258;
+  --r3: #f6e9e2;
+}
+
+.tier-3 {
+  --r1: #d7e0e5;
+  --r2: #7f95a1;
+  --r3: #f4fbff;
+}
+
+.tier-4 {
+  --r1: #ffdd73;
+  --r2: #c58a00;
+  --r3: #fff4c7;
+}
+
+.tier-5 {
+  --r1: #83d998;
+  --r2: #1f7a48;
+  --r3: #d9ffe6;
+}
+
+.tier-6 {
+  --r1: #61d8e8;
+  --r2: #007b8f;
+  --r3: #d5fbff;
+}
+
+.tier-7 {
+  --r1: #6fb9ff;
+  --r2: #1d5fb4;
+  --r3: #dbeeff;
+}
+
+.tier-8 {
+  --r1: #c98bff;
+  --r2: #6a2aa5;
+  --r3: #f3ddff;
+}
+
+.tier-9 {
+  --r1: #ff8f8f;
+  --r2: #a31f2c;
+  --r3: #ffe0e0;
+}
+
+.tier-10 {
+  --r1: #ffe681;
+  --r2: #8e5b00;
+  --r3: #fff6c9;
+  animation: grandmaster-glow 2.8s ease-in-out infinite;
+}
+
+@keyframes grandmaster-glow {
+  0%,
+  100% {
+    filter: drop-shadow(0 0 5px rgb(255 214 102 / 0.35));
+  }
+  50% {
+    filter: drop-shadow(0 0 13px rgb(255 214 102 / 0.75));
+  }
+}

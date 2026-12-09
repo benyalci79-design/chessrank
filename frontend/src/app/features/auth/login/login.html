@@ -1,0 +1,73 @@
+<section class="auth-shell">
+  <aside class="auth-brand">
+    <p class="eyebrow">{{ 'auth.brandLead' | t }}</p>
+    <h1>{{ 'auth.loginTitle' | t }}</h1>
+    <p class="auth-lead">{{ 'auth.brandText' | t }}</p>
+
+    <ul class="feature-list">
+      <li>{{ 'auth.feature1' | t }}</li>
+      <li>{{ 'auth.feature2' | t }}</li>
+      <li>{{ 'auth.feature3' | t }}</li>
+    </ul>
+
+    <div class="rank-strip" aria-hidden="true">
+      <app-rank-badge [tier]="1" size="sm" />
+      <span class="rank-line"></span>
+      <app-rank-badge [tier]="5" size="sm" />
+      <span class="rank-line"></span>
+      <app-rank-badge [tier]="10" size="sm" />
+    </div>
+  </aside>
+
+  <div class="auth-card">
+    <div class="card-heading">
+      <p class="eyebrow">{{ 'common.appName' | t }}</p>
+      <h2>{{ 'auth.loginTitle' | t }}</h2>
+      <p>{{ 'auth.loginSubtitle' | t }}</p>
+    </div>
+
+    <form (ngSubmit)="submit()" novalidate>
+      <label class="form-field">
+        <span>{{ 'auth.email' | t }}</span>
+        <input
+          type="email"
+          name="email"
+          autocomplete="email"
+          [placeholder]="'auth.emailPlaceholder' | t"
+          [ngModel]="email()"
+          (ngModelChange)="email.set($event)"
+          required
+        />
+      </label>
+
+      <label class="form-field">
+        <span>{{ 'auth.password' | t }}</span>
+        <input
+          type="password"
+          name="password"
+          autocomplete="current-password"
+          [placeholder]="'auth.passwordPlaceholder' | t"
+          [ngModel]="password()"
+          (ngModelChange)="password.set($event)"
+          required
+        />
+      </label>
+
+      @if (formError(); as errorKey) {
+        <p class="form-alert">{{ errorKey | t }}</p>
+      }
+      @if (errorMessage(); as message) {
+        <p class="form-alert">{{ message }}</p>
+      }
+
+      <button type="submit" class="btn btn-primary btn-block" [disabled]="loading()">
+        {{ (loading() ? 'auth.signingIn' : 'auth.login') | t }}
+      </button>
+    </form>
+
+    <p class="auth-switch">
+      {{ 'auth.noAccount' | t }}
+      <a routerLink="/signup">{{ 'auth.signup' | t }}</a>
+    </p>
+  </div>
+</section>

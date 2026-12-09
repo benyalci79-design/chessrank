@@ -1,59 +1,21 @@
-# Frontend
+# ChessRank frontend
 
-This project was generated using [Angular CLI](https://github.com/angular/angular-cli) version 22.2.6.
+Angular 22 standalone application for ChessRank. It uses Chessground for the
+board, chess.js for rules and Stockfish 19 (lite, single-threaded WASM) in a Web
+Worker for the bot.
 
-## Development server
-
-To start a local development server, run:
-
-```bash
-ng serve
-```
-
-Once the server is running, open your browser and navigate to `http://localhost:4200/`. The application will automatically reload whenever you modify any of the source files.
-
-## Code scaffolding
-
-Angular CLI includes powerful code scaffolding tools. To generate a new component, run:
+## Commands
 
 ```bash
-ng generate component component-name
+npm ci
+npm run copy:stockfish   # copies the worker JS/WASM into src/assets/stockfish
+npm start                # ng serve on http://localhost:4200
+npm run build            # production build in dist/frontend/browser
+npm test                 # Vitest unit tests
 ```
 
-For a complete list of available schematics (such as `components`, `directives`, or `pipes`), run:
+The production stack is served by nginx in the Docker image. `nginx.conf`
+proxies `/api` to the `backend` service and uses the Angular SPA fallback.
 
-```bash
-ng generate --help
-```
-
-## Building
-
-To build the project run:
-
-```bash
-ng build
-```
-
-This will compile your project and store the build artifacts in the `dist/` directory. By default, the production build optimizes your application for performance and speed.
-
-## Running unit tests
-
-To execute unit tests with the [Vitest](https://vitest.dev/) test runner, use the following command:
-
-```bash
-ng test
-```
-
-## Running end-to-end tests
-
-For end-to-end (e2e) testing, run:
-
-```bash
-ng e2e
-```
-
-Angular CLI does not come with an end-to-end testing framework by default. You can choose one that suits your needs.
-
-## Additional Resources
-
-For more information on using the Angular CLI, including detailed command references, visit the [Angular CLI Overview and Command Reference](https://angular.dev/tools/cli) page.
+The app expects an API at `/api`, so use the root `docker compose up --build`
+command for the complete application, or put a dev proxy in front of `ng serve`.

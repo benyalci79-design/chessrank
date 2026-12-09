@@ -1,0 +1,373 @@
+<section class="game-page">
+  <header class="game-heading">
+    <button type="button" class="back-button" (click)="goDashboard()">
+      <span aria-hidden="true">←</span>
+      <span>{{ 'game.dashboard' | t }}</span>
+    </button>
+    <div class="heading-copy">
+      <p class="eyebrow">{{ 'common.appName' | t }}</p>
+      <h1>
+        {{ (phase() === 'setup' ? 'game.setupTitle' : 'game.opponent') | t: { level: botLevel() } }}
+      </h1>
+      <p>
+        {{
+          (phase() === 'setup' ? 'game.setupSubtitle' : 'game.playingAs')
+            | t: { color: playerColorText() }
+        }}
+      </p>
+    </div>
+    @if (phase() !== 'setup') {
+      <span class="status-pill" [class.over]="phase() === 'over'">
+        <span class="status-dot"></span>
+        {{ statusKey() | t }}
+      </span>
+    }
+  </header>
+
+  @if (engineNotice(); as notice) {
+    <div class="notice-banner">
+      <span>{{ notice | t }}</span>
+      <button type="button" (click)="dismissNotice()" [attr.aria-label]="'common.close' | t">
+        ×
+      </button>
+    </div>
+  }
+
+  <div class="game-grid">
+    <div class="board-column">
+      @if (phase() !== 'setup') {
+        <div class="player-bar opponent" [class.active]="isActiveClock(opponentColor())">
+          <span class="player-avatar bot-avatar" aria-hidden="true">♞</span>
+          <div class="player-copy">
+            <strong>{{ 'game.opponent' | t: { level: botLevel() } }}</strong>
+            <span>{{ 'game.levelSkill' | t: { skill: skillLevel() } }}</span>
+          </div>
+          @if (thinking()) {
+            <span class="thinking-dots" aria-hidden="true"><i></i><i></i><i></i></span>
+          }
+          <span
+            class="clock"
+            [class.low]="clockLow(opponentMs())"
+            [attr.aria-label]="
+              (opponentColor() === 'white' ? 'game.clockWhite' : 'game.clockBlack') | t
+            "
+          >
+            {{ formatClock(opponentMs()) }}
+          </span>
+        </div>
+      }
+
+      <div class="board-frame" [class.setup-board]="phase() === 'setup'">
+        <div #board class="board" [attr.aria-label]="'game.board' | t"></div>
+        @if (thinking()) {
+          <div class="thinking-float">
+            <span class="spinner"></span>
+            {{ 'game.thinking' | t }}
+          </div>
+        }
+        @if (inCheck() && phase() === 'playing') {
+          <span class="check-badge">{{ 'game.check' | t }}</span>
+        }
+      </div>
+
+      @if (phase() !== 'setup') {
+        <div class="player-bar you" [class.active]="isActiveClock(playerColor())">
+          <span class="player-avatar">{{ playerName().charAt(0).toUpperCase() }}</span>
+          <div class="player-copy">
+            <strong>{{ playerName() }}</strong>
+            <span>{{ 'game.playingAs' | t: { color: playerColorText() } }}</span>
+          </div>
+          <span
+            class="clock"
+            [class.low]="clockLow(playerMs())"
+            [attr.aria-label]="
+              (playerColor() === 'white' ? 'game.clockWhite' : 'game.clockBlack') | t
+            "
+          >
+            {{ formatClock(playerMs()) }}
+          </span>
+        </div>
+      }
+
+      <div class="board-tools">
+        <button type="button" class="tool-button" (click)="flipBoard()">
+          <span aria-hidden="true">⇅</span>
+          {{ 'game.flipBoard' | t }}
+        </button>
+        @if (phase() === 'playing') {
+          <button type="button" class="tool-button danger" (click)="openResign()">
+            <span aria-hidden="true">⚑</span>
+            {{ 'game.resign' | t }}
+          </button>
+        }
+      </div>
+    </div>
+
+    <aside class="game-side">
+      @if (phase() === 'setup') {
+        <div class="setup-panel panel">
+          <div class="panel-head">
+            <p class="eyebrow">{{ 'nav.play' | t }}</p>
+            <h2>{{ 'game.setupTitle' | t }}</h2>
+            <p>{{ 'game.setupSubtitle' | t }}</p>
+          </div>
+
+          <div class="config-group">
+            <span class="config-label">{{ 'game.color' | t }}</span>
+            <div class="segmented">
+              @for (option of colorOptions; track option) {
+                <button
+                  type="button"
+                  class="segment"
+                  [class.active]="config().color === option"
+                  (click)="setConfigColor(option)"
+                >
+                  <span class="color-dot" [class]="'dot-' + option"></span>
+                  {{ 'common.' + option | t }}
+                </button>
+              }
+            </div>
+          </div>
+
+          <div class="config-row">
+            <label class="config-group">
+              <span class="config-label">{{ 'game.botLevel' | t }}</span>
+              <select [value]="config().botLevel" (change)="setConfigLevel($event)">
+                @for (level of levels; track level) {
+                  <option [value]="level">{{ 'dashboard.botOption' | t: { level } }}</option>
+                }
+              </select>
+            </label>
+            <label class="config-group">
+              <span class="config-label">{{ 'game.increment' | t }}</span>
+              <select
+                [value]="config().increment"
+                [disabled]="config().timeControl === 'untimed'"
+                (change)="setConfigIncrement($event)"
+              >
+                @for (increment of increments; track increment) {
+                  <option [value]="increment">{{ 'time.inc' + increment | t }}</option>
+                }
+              </select>
+            </label>
+          </div>
+
+          <div class="config-group">
+            <span class="config-label">{{ 'game.timeControl' | t }}</span>
+            <div class="time-options">
+              @for (option of timeOptions; track option) {
+                <button
+                  type="button"
+                  class="time-option"
+                  [class.active]="config().timeControl === option"
+                  (click)="setConfigTime(option)"
+                >
+                  <span class="time-name">{{ 'time.' + option | t }}</span>
+                  <span class="time-meta">
+                    {{
+                      (option === 'untimed' ? 'game.noTime' : 'time.inc' + config().increment) | t
+                    }}
+                  </span>
+                </button>
+              }
+            </div>
+          </div>
+
+          <button type="button" class="btn btn-primary btn-block" (click)="startGame()">
+            {{ 'game.startGame' | t }}
+            <span aria-hidden="true">→</span>
+          </button>
+        </div>
+
+        <div class="setup-preview panel">
+          <p class="eyebrow">{{ 'common.stockfish' | t }}</p>
+          <div class="preview-row">
+            <span>{{ 'game.botLevel' | t }}</span>
+            <strong>{{ config().botLevel }}</strong>
+          </div>
+          <div class="preview-row">
+            <span>{{ 'game.timeControl' | t }}</span>
+            <strong>{{ 'time.' + config().timeControl | t }}</strong>
+          </div>
+          <div class="preview-row">
+            <span>{{ 'game.increment' | t }}</span>
+            <strong>{{ 'time.inc' + config().increment | t }}</strong>
+          </div>
+          <div class="preview-row">
+            <span>{{ 'game.levelSkill' | t: { skill: (config().botLevel - 1) * 2 } }}</span>
+            <strong>{{ 200 + config().botLevel * 150 }} ms</strong>
+          </div>
+        </div>
+      } @else {
+        <div class="live-panel panel">
+          <div class="live-status">
+            <span class="live-dot" [class.thinking]="thinking()"></span>
+            <div>
+              <p class="eyebrow">{{ 'game.liveGame' | t }}</p>
+              <h2>{{ statusKey() | t }}</h2>
+              @if (engineLoading() && thinking()) {
+                <p class="engine-loading">{{ 'game.loadingEngine' | t }}</p>
+              }
+            </div>
+          </div>
+
+          <div class="live-meta">
+            <div>
+              <span>{{ 'game.botLevel' | t }}</span>
+              <strong>{{ botLevel() }}</strong>
+            </div>
+            <div>
+              <span>{{ 'game.timeControl' | t }}</span>
+              <strong>{{ 'time.' + config().timeControl | t }}</strong>
+            </div>
+            <div>
+              <span>{{ 'game.increment' | t }}</span>
+              <strong>{{ 'time.inc' + config().increment | t }}</strong>
+            </div>
+          </div>
+        </div>
+
+        <div class="history-panel panel">
+          <div class="panel-head compact">
+            <div>
+              <p class="eyebrow">{{ 'nav.play' | t }}</p>
+              <h2>{{ 'game.moveHistory' | t }}</h2>
+            </div>
+            <span class="move-count">{{ moves().length }}</span>
+          </div>
+
+          @if (movePairs().length === 0) {
+            <p class="empty-moves">{{ 'game.noMoves' | t }}</p>
+          } @else {
+            <div class="move-table">
+              <div class="move-head">
+                <span>#</span>
+                <span>{{ 'common.white' | t }}</span>
+                <span>{{ 'common.black' | t }}</span>
+              </div>
+              <div class="move-scroll">
+                @for (pair of movePairs(); track pair.number) {
+                  <div class="move-row">
+                    <span class="move-number">{{ pair.number }}.</span>
+                    <span class="move-san">{{ pair.white }}</span>
+                    <span class="move-san">{{ pair.black }}</span>
+                  </div>
+                }
+              </div>
+            </div>
+          }
+        </div>
+
+        <div class="game-actions">
+          <button type="button" class="btn btn-ghost" (click)="resetToSetup()">
+            {{ 'game.newGame' | t }}
+          </button>
+          <button type="button" class="btn btn-ghost" (click)="goDashboard()">
+            {{ 'game.dashboard' | t }}
+          </button>
+        </div>
+      }
+    </aside>
+  </div>
+</section>
+
+@if (promotion(); as request) {
+  <div class="modal-backdrop">
+    <div class="modal promotion-modal">
+      <p class="eyebrow">{{ playerColorText() }}</p>
+      <h2>{{ 'game.promoteTitle' | t }}</h2>
+      <p>{{ 'game.promoteText' | t }}</p>
+      <div class="promotion-grid">
+        @for (piece of promotionPieces; track piece.value) {
+          <button type="button" class="promotion-button" (click)="choosePromotion(piece.value)">
+            <span class="promotion-glyph" aria-hidden="true">{{ piece.glyph }}</span>
+            <span>{{ piece.labelKey | t }}</span>
+          </button>
+        }
+      </div>
+      <button type="button" class="text-button" (click)="cancelPromotion()">
+        {{ 'common.cancel' | t }}
+      </button>
+    </div>
+  </div>
+}
+
+@if (resignOpen()) {
+  <div class="modal-backdrop">
+    <div class="modal confirm-modal">
+      <span class="modal-icon" aria-hidden="true">⚑</span>
+      <h2>{{ 'game.resignTitle' | t }}</h2>
+      <p>{{ 'game.resignText' | t }}</p>
+      <div class="modal-actions">
+        <button type="button" class="btn btn-ghost" (click)="cancelResign()">
+          {{ 'common.cancel' | t }}
+        </button>
+        <button type="button" class="btn btn-danger" (click)="confirmResign()">
+          {{ 'game.resignConfirm' | t }}
+        </button>
+      </div>
+    </div>
+  </div>
+}
+
+@if (endState(); as end) {
+  <div class="modal-backdrop">
+    <div
+      class="modal result-modal"
+      [class.result-win]="end.result === 'win'"
+      [class.result-loss]="end.result === 'loss'"
+      [class.result-draw]="end.result === 'draw'"
+    >
+      <div class="result-orb" aria-hidden="true">{{ resultGlyph(end.result) }}</div>
+      <p class="eyebrow">{{ 'game.matchResult' | t }}</p>
+      <h2>{{ resultTitleKey(end.result) | t }}</h2>
+
+      <div class="end-reason">
+        <span>{{ 'game.endedBy' | t: { reason: '' } }}</span>
+        <strong>{{ 'reasons.' + end.reason | t }}</strong>
+      </div>
+
+      <p class="result-text">{{ resultTextKey(end.result) | t }}</p>
+
+      @if (end.saving) {
+        <div class="saving-state">
+          <span class="spinner"></span>
+          {{ 'game.saving' | t }}
+        </div>
+      } @else if (end.errorCode; as code) {
+        <div class="save-error">
+          <p>{{ errorText(code) }}</p>
+          <button type="button" class="btn btn-ghost" (click)="retrySave()">
+            {{ 'common.retry' | t }}
+          </button>
+        </div>
+      } @else {
+        <div class="score-row">
+          <span>{{ 'game.pointsEarned' | t }}</span>
+          <strong [class.zero]="(end.pointsDelta ?? 0) === 0">{{
+            signedPoints(end.pointsDelta)
+          }}</strong>
+        </div>
+
+        @if (end.rankUpTo; as tier) {
+          <div class="rank-up-banner">
+            <app-rank-badge [tier]="tier" size="md" [label]="rankLabel(tier)" />
+            <div>
+              <p class="rank-up-title">{{ 'game.rankUpTitle' | t }}</p>
+              <p class="rank-up-text">{{ rankUpMessage() }}</p>
+            </div>
+          </div>
+        }
+      }
+
+      <div class="modal-actions">
+        <button type="button" class="btn btn-primary" [disabled]="end.saving" (click)="playAgain()">
+          {{ 'game.playAgain' | t }}
+        </button>
+        <button type="button" class="btn btn-ghost" [disabled]="end.saving" (click)="goDashboard()">
+          {{ 'game.backToDashboard' | t }}
+        </button>
+      </div>
+    </div>
+  </div>
+}

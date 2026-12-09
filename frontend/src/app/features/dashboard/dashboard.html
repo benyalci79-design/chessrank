@@ -1,0 +1,242 @@
+<section class="dashboard">
+  <header class="page-heading">
+    <div>
+      <p class="eyebrow">{{ 'dashboard.yourRank' | t }}</p>
+      @if (me(); as data) {
+        <h1>{{ 'dashboard.greeting' | t: { username: data.user.username } }}</h1>
+      } @else if (auth.user(); as user) {
+        <h1>{{ 'dashboard.greeting' | t: { username: user.username } }}</h1>
+      } @else {
+        <h1>{{ 'common.appName' | t }}</h1>
+      }
+      <p class="page-subtitle">{{ 'dashboard.subtitle' | t }}</p>
+    </div>
+    @if (me(); as data) {
+      <span class="rank-headline">
+        <span class="rank-headline-number">{{ data.rank.tier }}</span>
+        <span>
+          <span class="rank-headline-label">{{ 'dashboard.yourRank' | t }}</span>
+          <strong>{{ data.user.rank_name_key | t }}</strong>
+        </span>
+      </span>
+    }
+  </header>
+
+  @if (loading()) {
+    <div class="loading-grid">
+      <div class="skeleton skeleton-rank"></div>
+      <div class="skeleton skeleton-config"></div>
+      <div class="skeleton skeleton-table"></div>
+    </div>
+  } @else if (errorCode(); as code) {
+    <div class="error-panel">
+      <p>{{ errorMessage() }}</p>
+      <button type="button" class="btn btn-ghost" (click)="load()">{{ 'common.retry' | t }}</button>
+    </div>
+  } @else if (me(); as data) {
+    <div class="top-grid">
+      <article class="rank-card panel">
+        <div class="rank-card-top">
+          <app-rank-badge [tier]="data.rank.tier" size="lg" [label]="data.rank.name_key | t" />
+          <div class="rank-copy">
+            <p class="eyebrow">{{ 'dashboard.yourRank' | t }}</p>
+            <h2>{{ data.user.rank_name_key | t }}</h2>
+            <p class="rank-points">
+              <strong>{{ data.rank.points }}</strong>
+              <span>/ {{ data.rank.threshold }} {{ 'common.points' | t }}</span>
+            </p>
+          </div>
+        </div>
+
+        <div class="ladder" aria-hidden="true">
+          @for (level of levels; track level) {
+            <span
+              class="ladder-step"
+              [class.reached]="level <= data.rank.tier"
+              [class.current]="level === data.rank.tier"
+            ></span>
+          }
+        </div>
+
+        <div class="progress-block">
+          <div class="progress-labels">
+            <span>{{ 'dashboard.rankProgress' | t }}</span>
+            <span [class.maxed-label]="data.rank.maxed">
+              {{ data.rank.maxed ? ('common.max' | t) : percent(data.rank.progress) + '%' }}
+            </span>
+          </div>
+          <div class="progress-track">
+            <span
+              class="progress-fill"
+              [class.maxed]="data.rank.maxed"
+              [style.width.%]="data.rank.progress"
+            ></span>
+          </div>
+          <p class="progress-note">{{ progressLabel(data) }}</p>
+        </div>
+
+        @if (!data.rank.is_max_rank) {
+          <p class="next-rank">
+            {{ 'dashboard.nextRank' | t: { rank: (nextRankKey(data) | t) } }}
+          </p>
+        } @else if (data.rank.maxed) {
+          <p class="next-rank">{{ 'dashboard.maxed' | t }}</p>
+        }
+      </article>
+
+      <article class="config-card panel">
+        <div class="panel-heading">
+          <div>
+            <p class="eyebrow">{{ 'nav.play' | t }}</p>
+            <h2>{{ 'dashboard.newMatch' | t }}</h2>
+          </div>
+          <span class="opponent-badge">{{ 'common.stockfish' | t }}</span>
+        </div>
+        <p class="panel-subtitle">{{ 'dashboard.newMatchSubtitle' | t }}</p>
+
+        <div class="config-group">
+          <span class="config-label">{{ 'dashboard.color' | t }}</span>
+          <div class="segmented">
+            @for (option of colorOptions; track option) {
+              <button
+                type="button"
+                class="segment"
+                [class.active]="config().color === option"
+                (click)="setColor(option)"
+              >
+                <span class="color-dot" [class]="'dot-' + option"></span>
+                {{ 'common.' + option | t }}
+              </button>
+            }
+          </div>
+        </div>
+
+        <div class="config-row">
+          <label class="config-group">
+            <span class="config-label">{{ 'dashboard.botLevel' | t }}</span>
+            <select [value]="config().botLevel" (change)="setBotLevel($event)">
+              @for (level of levels; track level) {
+                <option [value]="level">{{ 'dashboard.botOption' | t: { level } }}</option>
+              }
+            </select>
+          </label>
+
+          <label class="config-group">
+            <span class="config-label">{{ 'dashboard.increment' | t }}</span>
+            <select
+              [value]="config().increment"
+              [disabled]="config().timeControl === 'untimed'"
+              (change)="setIncrement($event)"
+            >
+              @for (increment of increments; track increment) {
+                <option [value]="increment">{{ 'time.inc' + increment | t }}</option>
+              }
+            </select>
+          </label>
+        </div>
+
+        <div class="config-group">
+          <span class="config-label">{{ 'dashboard.timeControl' | t }}</span>
+          <div class="time-options">
+            @for (option of timeOptions; track option) {
+              <button
+                type="button"
+                class="time-option"
+                [class.active]="config().timeControl === option"
+                (click)="setTimeControl(option)"
+              >
+                <span class="time-name">{{ 'time.' + option | t }}</span>
+                <span class="time-meta">
+                  {{ (option === 'untimed' ? 'game.noTime' : 'time.inc' + config().increment) | t }}
+                </span>
+              </button>
+            }
+          </div>
+        </div>
+
+        <p class="level-hint">
+          {{
+            'dashboard.levelHint'
+              | t: { skill: skill(config().botLevel), time: movetime(config().botLevel) }
+          }}
+        </p>
+
+        <button type="button" class="btn btn-primary btn-block btn-start" (click)="startMatch()">
+          {{ 'dashboard.startMatch' | t }}
+          <span aria-hidden="true">→</span>
+        </button>
+      </article>
+    </div>
+
+    <section class="recent panel">
+      <div class="panel-heading">
+        <div>
+          <p class="eyebrow">{{ 'nav.play' | t }}</p>
+          <h2>{{ 'dashboard.recentMatches' | t }}</h2>
+        </div>
+        <span class="match-count">{{ matches().length }}</span>
+      </div>
+
+      @if (matches().length === 0) {
+        <div class="empty-state">
+          <span class="empty-icon" aria-hidden="true">♟</span>
+          <h3>{{ 'dashboard.noMatches' | t }}</h3>
+          <p>{{ 'dashboard.noMatchesHint' | t }}</p>
+        </div>
+      } @else {
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>{{ 'dashboard.date' | t }}</th>
+                <th>{{ 'dashboard.bot' | t }}</th>
+                <th>{{ 'dashboard.colorColumn' | t }}</th>
+                <th>{{ 'dashboard.time' | t }}</th>
+                <th>{{ 'dashboard.result' | t }}</th>
+                <th>{{ 'dashboard.reason' | t }}</th>
+                <th>{{ 'dashboard.movesColumn' | t }}</th>
+                <th class="numeric">{{ 'dashboard.pointsColumn' | t }}</th>
+              </tr>
+            </thead>
+            <tbody>
+              @for (match of matches(); track match.id) {
+                <tr>
+                  <td class="date-cell">{{ formatDate(match.created_at) }}</td>
+                  <td>
+                    <span class="level-chip">{{ 'common.level' | t }} {{ match.bot_level }}</span>
+                  </td>
+                  <td>
+                    <span class="color-cell" [class]="'color-' + match.player_color">
+                      <span class="color-dot" [class]="'dot-' + match.player_color"></span>
+                      {{ colorKey(match.player_color) | t }}
+                    </span>
+                  </td>
+                  <td>
+                    <span class="time-cell">
+                      {{ 'time.' + match.time_control | t }}
+                      @if (match.increment_seconds > 0) {
+                        <small>{{ 'time.inc' + match.increment_seconds | t }}</small>
+                      }
+                    </span>
+                  </td>
+                  <td>
+                    <span [class]="resultClass(match.result)">{{
+                      'results.' + match.result | t
+                    }}</span>
+                  </td>
+                  <td class="reason-cell">{{ 'reasons.' + match.end_reason | t }}</td>
+                  <td class="numeric">{{ match.moves_count }}</td>
+                  <td class="numeric">
+                    <span class="points-delta" [class.positive]="match.points_delta > 0">
+                      {{ pointsText(match.points_delta) }}
+                    </span>
+                  </td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+      }
+    </section>
+  }
+</section>
