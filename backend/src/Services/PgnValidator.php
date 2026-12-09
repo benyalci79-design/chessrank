@@ -182,7 +182,7 @@ final class PgnValidator
             return;
         }
 
-        if ($endReason === 'timer' || $endReason === 'timeout') {
+        if ($endReason === 'timeout') {
             if ($timeControl === 'untimed') {
                 throw new ApiException(422, 'INVALID_END_REASON', 'Timeouts are only valid in timed games.');
             }

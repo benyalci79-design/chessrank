@@ -661,7 +661,7 @@ export class GameComponent implements AfterViewInit, OnDestroy {
     this.stopClock();
     this.updateBoard();
 
-    const pgn = this.buildPgn(result);
+    const pgn = this.buildPgn(result, reason);
     this.pendingSubmission = {
       bot_level: this.botLevel(),
       player_color: this.playerColor(),
@@ -729,7 +729,7 @@ export class GameComponent implements AfterViewInit, OnDestroy {
     }
   }
 
-  private buildPgn(result: GameResult): string {
+  private buildPgn(result: GameResult, reason: EndReason): string {
     const token = this.resultToken(result);
     const username = this.auth.user()?.username ?? 'Player';
     const botName = `Stockfish Lv.${this.botLevel()}`;
@@ -741,7 +741,7 @@ export class GameComponent implements AfterViewInit, OnDestroy {
         ? '-'
         : `${config.timeControl === '10m' ? 600 : 180}+${config.increment}`;
     const date = new Date().toISOString().slice(0, 10).replaceAll('-', '.');
-    const termination = 'normal';
+    const termination = reason === 'timeout' ? 'time forfeit' : 'normal';
 
     const headers = [
       '[Event "ChessRank Match"]',
